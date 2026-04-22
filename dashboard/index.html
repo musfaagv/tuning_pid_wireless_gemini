@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Telemetry Dashboard</title>
+    <!-- uPlot CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/uplot/dist/uPlot.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <div class="title-area">
+                <h1>Telemetry Dashboard</h1>
+                <div class="status-indicator">
+                    <div id="ws-status-dot" class="dot disconnected"></div>
+                    <span id="ws-status-text">Disconnected</span>
+                </div>
+            </div>
+            
+            <div class="controls top-controls">
+                <button id="btn-pause" class="btn primary">Pause Rendering</button>
+                <button id="btn-record" class="btn danger">Start Recording</button>
+            </div>
+        </header>
+
+        <main>
+            <!-- Graph Section -->
+            <section class="card graph-section">
+                <div class="graph-header">
+                    <h2>Real-time Plot</h2>
+                    <div class="graph-tools">
+                        <button id="btn-zoom-in" class="btn small">Zoom In</button>
+                        <button id="btn-zoom-out" class="btn small">Zoom Out</button>
+                    </div>
+                </div>
+                <div id="plot-container" class="plot-container"></div>
+            </section>
+
+            <div class="bottom-layout">
+                <!-- Settings Panel -->
+                <section class="card settings-section">
+                    <h2>Settings</h2>
+                    
+                    <div class="setting-group">
+                        <label>Variables</label>
+                        <div id="variable-toggles" class="checkbox-group">
+                            <!-- Populated dynamically -->
+                            <span class="text-muted">Waiting for ESP32...</span>
+                        </div>
+                    </div>
+
+                    <div class="setting-group">
+                        <label>X-Axis Mode</label>
+                        <select id="x-axis-mode">
+                            <option value="time">Time (Millis)</option>
+                            <option value="frames">Frame Index</option>
+                        </select>
+                    </div>
+
+                    <div class="setting-group">
+                        <label>Visible Points (Window Size)</label>
+                        <input type="number" id="window-size" value="500" min="50" max="5000">
+                    </div>
+
+                    <div class="setting-group">
+                        <label>Y-Axis Scaling</label>
+                        <div class="radio-group">
+                            <label><input type="radio" name="yscale" value="auto" checked> Auto-scale</label>
+                            <label><input type="radio" name="yscale" value="manual"> Manual</label>
+                        </div>
+                        <div id="manual-scale-inputs" class="hidden manual-inputs">
+                            <input type="number" id="y-min" placeholder="Min" value="-2">
+                            <input type="number" id="y-max" placeholder="Max" value="2">
+                            <button id="btn-apply-scale" class="btn small">Apply</button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Data Table -->
+                <section class="card table-section">
+                    <h2>Latest Data (Last 20 Frames)</h2>
+                    <div class="table-container">
+                        <table id="data-table">
+                            <thead>
+                                <tr id="table-header-row">
+                                    <th>Waiting...</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-body">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- uPlot JS -->
+    <script src="https://unpkg.com/uplot/dist/uPlot.iife.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="ESP32 Real-time Telemetry Dashboard — Live data visualization with uPlot">
+    <title>ESP32 Telemetry Dashboard</title>
+
+    <!-- Google Fonts: Inter untuk tampilan modern -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    <!-- uPlot library (chart rendering) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/uplot@1.6.31/dist/uPlot.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/uplot@1.6.31/dist/uPlot.iife.min.js"></script>
+
+    <!-- Custom stylesheet -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- ================================================================== -->
+    <!-- HEADER: Judul dan status koneksi                                    -->
+    <!-- ================================================================== -->
+    <header id="app-header">
+        <div class="header-left">
+            <h1>
+                <span class="logo-icon">📡</span>
+                ESP32 Telemetry
+            </h1>
+            <span class="subtitle">Real-time Data Visualization</span>
+        </div>
+        <div class="header-right">
+            <!-- Indikator status koneksi WebSocket -->
+            <div id="connection-status" class="status-badge disconnected">
+                <span class="status-dot"></span>
+                <span class="status-text">Disconnected</span>
+            </div>
+            <!-- Penghitung frame rate (data per detik) -->
+            <div id="frame-rate" class="stat-badge">
+                <span class="stat-label">Rate</span>
+                <span class="stat-value" id="fps-value">0</span>
+                <span class="stat-unit">Hz</span>
+            </div>
+            <!-- Penghitung total data yang diterima -->
+            <div id="total-points" class="stat-badge">
+                <span class="stat-label">Points</span>
+                <span class="stat-value" id="total-value">0</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- ================================================================== -->
+    <!-- MAIN CONTENT                                                        -->
+    <!-- ================================================================== -->
+    <main id="app-main">
+
+        <!-- ============================================================== -->
+        <!-- SECTION 1: Toolbar — Tombol kontrol utama                       -->
+        <!-- ============================================================== -->
+        <section id="toolbar">
+            <!-- Grup tombol kontrol grafik -->
+            <div class="toolbar-group">
+                <button id="btn-pause" class="btn btn-primary" title="Pause / Resume grafik">
+                    <span class="btn-icon">⏸</span>
+                    <span class="btn-label">Pause</span>
+                </button>
+                <button id="btn-zoom-in" class="btn btn-secondary" title="Zoom In sumbu X">
+                    <span class="btn-icon">🔍+</span>
+                    <span class="btn-label">Zoom In</span>
+                </button>
+                <button id="btn-zoom-out" class="btn btn-secondary" title="Zoom Out sumbu X">
+                    <span class="btn-icon">🔍−</span>
+                    <span class="btn-label">Zoom Out</span>
+                </button>
+            </div>
+
+            <!-- Grup tombol rekaman -->
+            <div class="toolbar-group">
+                <button id="btn-record" class="btn btn-record" title="Mulai / Hentikan rekaman CSV">
+                    <span class="btn-icon">⏺</span>
+                    <span class="btn-label">Start Recording</span>
+                </button>
+            </div>
+
+            <!-- Grup kontrol command ke ESP32 -->
+            <div class="toolbar-group">
+                <input type="text" id="cmd-input" class="cmd-input"
+                       placeholder="Kirim perintah ke ESP32..." 
+                       title="Ketik perintah dan tekan Enter atau klik Send">
+                <button id="btn-send-cmd" class="btn btn-accent" title="Kirim perintah">
+                    <span class="btn-icon">📤</span>
+                    <span class="btn-label">Send</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ============================================================== -->
+        <!-- SECTION 2: Konten utama — Grafik + Settings Panel              -->
+        <!-- ============================================================== -->
+        <section id="content-area">
+
+            <!-- Panel kiri: Grafik uPlot -->
+            <div id="chart-panel">
+                <div id="chart-container">
+                    <!-- uPlot akan di-render di sini oleh JavaScript -->
+                    <div id="uplot-wrapper"></div>
+                </div>
+            </div>
+
+            <!-- Panel kanan: Pengaturan (Settings) -->
+            <aside id="settings-panel">
+                <h2 class="panel-title">⚙ Settings</h2>
+
+                <!-- --- Pengaturan Visibilitas Variabel --- -->
+                <div class="settings-group">
+                    <h3 class="group-title">Variable Visibility</h3>
+                    <div id="visibility-checkboxes">
+                        <!-- Checkbox akan di-generate oleh JavaScript berdasarkan HEADER -->
+                        <p class="placeholder-text">Menunggu data dari ESP32...</p>
+                    </div>
+                </div>
+
+                <!-- --- Pengaturan Sumbu Y (Y-Axis Scaling) --- -->
+                <div class="settings-group">
+                    <h3 class="group-title">Y-Axis Scaling</h3>
+                    <div class="radio-group">
+                        <label class="radio-label">
+                            <input type="radio" name="y-scale" value="auto" checked id="y-scale-auto">
+                            <span class="radio-custom"></span>
+                            Auto
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="y-scale" value="manual" id="y-scale-manual">
+                            <span class="radio-custom"></span>
+                            Manual
+                        </label>
+                    </div>
+                    <!-- Input manual min/max (tersembunyi secara default) -->
+                    <div id="manual-scale-inputs" class="hidden">
+                        <div class="input-row">
+                            <label for="y-min">Min:</label>
+                            <input type="number" id="y-min" value="-100" step="any">
+                        </div>
+                        <div class="input-row">
+                            <label for="y-max">Max:</label>
+                            <input type="number" id="y-max" value="100" step="any">
+                        </div>
+                        <button id="btn-apply-scale" class="btn btn-small btn-accent">Apply</button>
+                    </div>
+                </div>
+
+                <!-- --- Pengaturan Sumbu X (X-Axis Mode) --- -->
+                <div class="settings-group">
+                    <h3 class="group-title">X-Axis Mode</h3>
+                    <div class="radio-group">
+                        <label class="radio-label">
+                            <input type="radio" name="x-mode" value="index" checked id="x-mode-index">
+                            <span class="radio-custom"></span>
+                            Frame Index
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="x-mode" value="millis" id="x-mode-millis">
+                            <span class="radio-custom"></span>
+                            Time (ms)
+                        </label>
+                    </div>
+                </div>
+
+                <!-- --- Pengaturan Jumlah Titik Visible --- -->
+                <div class="settings-group">
+                    <h3 class="group-title">Visible Points</h3>
+                    <div class="input-row">
+                        <input type="range" id="visible-points-slider" 
+                               min="50" max="2000" value="500" step="50">
+                        <span id="visible-points-value" class="slider-value">500</span>
+                    </div>
+                </div>
+            </aside>
+        </section>
+
+        <!-- ============================================================== -->
+        <!-- SECTION 3: Tabel Data — Menampilkan 20 frame terakhir          -->
+        <!-- ============================================================== -->
+        <section id="data-table-section">
+            <h2 class="section-title">📊 Data Table <span class="table-subtitle">(Last 20 frames)</span></h2>
+            <div id="table-wrapper">
+                <table id="data-table">
+                    <thead id="table-head">
+                        <!-- Header kolom akan di-generate oleh JavaScript -->
+                        <tr><th>Menunggu data...</th></tr>
+                    </thead>
+                    <tbody id="table-body">
+                        <!-- Baris data akan di-generate oleh JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ================================================================== -->
+    <!-- Footer                                                              -->
+    <!-- ================================================================== -->
+    <footer id="app-footer">
+        <span>ESP32 Telemetry Dashboard</span>
+        <span class="footer-sep">•</span>
+        <span>uPlot Visualization</span>
+    </footer>
+
+    <!-- JavaScript utama -->
+    <script src="app.js"></script>
+</body>
+</html>

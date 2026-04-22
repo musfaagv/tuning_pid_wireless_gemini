@@ -1,0 +1,740 @@
+/* =============================================================================
+   CSS Design System — ESP32 Telemetry Dashboard
+   =============================================================================
+   Tema: Dark mode dengan aksen neon/cyan, glassmorphism, dan animasi halus.
+   Font: Inter (UI) + JetBrains Mono (data/monospace)
+   ============================================================================= */
+
+/* --- CSS Custom Properties (Design Tokens) --- */
+:root {
+    /* Background & Surface Colors */
+    --bg-primary:    #0a0e1a;         /* Background utama (sangat gelap) */
+    --bg-secondary:  #111827;         /* Background panel/card */
+    --bg-tertiary:   #1a2035;         /* Background elemen dalam card */
+    --bg-hover:      #1e293b;         /* Background saat hover */
+    --bg-glass:      rgba(17, 24, 39, 0.75);  /* Glassmorphism background */
+
+    /* Text Colors */
+    --text-primary:   #f1f5f9;        /* Teks utama (putih terang) */
+    --text-secondary: #94a3b8;        /* Teks sekunder (abu-abu) */
+    --text-muted:     #64748b;        /* Teks samar */
+
+    /* Accent Colors */
+    --accent-cyan:    #06b6d4;        /* Cyan utama */
+    --accent-cyan-glow: rgba(6, 182, 212, 0.3);
+    --accent-blue:    #3b82f6;        /* Biru */
+    --accent-violet:  #8b5cf6;        /* Violet/ungu */
+    --accent-green:   #10b981;        /* Hijau (connected/success) */
+    --accent-red:     #ef4444;        /* Merah (record/danger) */
+    --accent-amber:   #f59e0b;        /* Kuning/amber (warning) */
+    --accent-red-glow: rgba(239, 68, 68, 0.4);
+
+    /* Border & Shadow */
+    --border-color:   rgba(148, 163, 184, 0.12);
+    --border-accent:  rgba(6, 182, 212, 0.3);
+    --shadow-sm:      0 1px 3px rgba(0, 0, 0, 0.3);
+    --shadow-md:      0 4px 12px rgba(0, 0, 0, 0.4);
+    --shadow-lg:      0 8px 32px rgba(0, 0, 0, 0.5);
+    --shadow-glow:    0 0 20px rgba(6, 182, 212, 0.15);
+
+    /* Radius */
+    --radius-sm:  6px;
+    --radius-md:  10px;
+    --radius-lg:  16px;
+    --radius-xl:  20px;
+
+    /* Transition */
+    --transition-fast: 150ms ease;
+    --transition-normal: 250ms ease;
+    --transition-slow: 400ms ease;
+
+    /* Font */
+    --font-ui:   'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+}
+
+
+/* =============================================================================
+   Reset & Base Styles
+   ============================================================================= */
+
+*, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html {
+    font-size: 14px;
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: var(--font-ui);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    line-height: 1.5;
+    /* Subtle grid pattern di background */
+    background-image:
+        linear-gradient(rgba(6, 182, 212, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(6, 182, 212, 0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+}
+
+
+/* =============================================================================
+   HEADER
+   ============================================================================= */
+
+#app-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 24px;
+    background: var(--bg-glass);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border-color);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.header-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.header-left h1 {
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.logo-icon {
+    -webkit-text-fill-color: initial;  /* Emoji tidak boleh transparan */
+    margin-right: 4px;
+}
+
+.subtitle {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    font-weight: 400;
+}
+
+.header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+
+/* --- Status Badge (Connected / Disconnected) --- */
+.status-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: var(--radius-xl);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    transition: all var(--transition-normal);
+}
+
+.status-badge.connected {
+    background: rgba(16, 185, 129, 0.15);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    color: var(--accent-green);
+}
+
+.status-badge.disconnected {
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.25);
+    color: var(--accent-red);
+}
+
+/* Dot indicator animasi berkedip */
+.status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+    animation: pulse-dot 2s infinite;
+}
+
+@keyframes pulse-dot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%      { opacity: 0.4; transform: scale(0.8); }
+}
+
+/* --- Stat Badge (Rate / Points) --- */
+.stat-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: var(--radius-md);
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    font-size: 0.75rem;
+}
+
+.stat-label {
+    color: var(--text-muted);
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.stat-value {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    color: var(--accent-cyan);
+    min-width: 32px;
+    text-align: right;
+}
+
+.stat-unit {
+    color: var(--text-muted);
+    font-size: 0.7rem;
+}
+
+
+/* =============================================================================
+   TOOLBAR
+   ============================================================================= */
+
+#toolbar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 24px;
+    flex-wrap: wrap;
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.toolbar-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* --- Buttons --- */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    font-family: var(--font-ui);
+    font-size: 0.8rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    outline: none;
+    white-space: nowrap;
+}
+
+.btn:hover {
+    background: var(--bg-hover);
+    border-color: var(--accent-cyan);
+    box-shadow: var(--shadow-glow);
+    transform: translateY(-1px);
+}
+
+.btn:active {
+    transform: translateY(0);
+}
+
+.btn-icon {
+    font-size: 0.9rem;
+}
+
+/* Variasi tombol */
+.btn-primary {
+    background: linear-gradient(135deg, rgba(6, 182, 212, 0.2), rgba(59, 130, 246, 0.2));
+    border-color: var(--border-accent);
+}
+
+.btn-primary:hover {
+    background: linear-gradient(135deg, rgba(6, 182, 212, 0.35), rgba(59, 130, 246, 0.35));
+}
+
+.btn-primary.paused {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(239, 68, 68, 0.15));
+    border-color: rgba(245, 158, 11, 0.4);
+    color: var(--accent-amber);
+}
+
+.btn-accent {
+    background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+    border: none;
+    color: #fff;
+    font-weight: 600;
+}
+
+.btn-accent:hover {
+    filter: brightness(1.15);
+    box-shadow: 0 0 16px var(--accent-cyan-glow);
+}
+
+.btn-record {
+    background: var(--bg-tertiary);
+    border-color: var(--border-color);
+}
+
+.btn-record.recording {
+    background: rgba(239, 68, 68, 0.15);
+    border-color: var(--accent-red);
+    color: var(--accent-red);
+    animation: recording-pulse 1.5s infinite;
+}
+
+@keyframes recording-pulse {
+    0%, 100% { box-shadow: 0 0 0px transparent; }
+    50%      { box-shadow: 0 0 16px var(--accent-red-glow); }
+}
+
+.btn-small {
+    padding: 5px 12px;
+    font-size: 0.75rem;
+}
+
+/* --- Command Input --- */
+.cmd-input {
+    padding: 8px 14px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    width: 240px;
+    outline: none;
+    transition: all var(--transition-fast);
+}
+
+.cmd-input:focus {
+    border-color: var(--accent-cyan);
+    box-shadow: 0 0 0 3px var(--accent-cyan-glow);
+}
+
+.cmd-input::placeholder {
+    color: var(--text-muted);
+}
+
+
+/* =============================================================================
+   CONTENT AREA — Grafik + Settings Panel
+   ============================================================================= */
+
+#content-area {
+    display: flex;
+    gap: 0;
+    min-height: 420px;
+}
+
+/* --- Chart Panel (area grafik) --- */
+#chart-panel {
+    flex: 1;
+    padding: 16px 20px;
+    min-width: 0;  /* Penting agar flexbox bisa shrink */
+}
+
+#chart-container {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 12px;
+    box-shadow: var(--shadow-md);
+    height: 100%;
+    min-height: 380px;
+    position: relative;
+    overflow: hidden;
+}
+
+#uplot-wrapper {
+    width: 100%;
+    height: 100%;
+}
+
+/* Override uPlot styling agar konsisten dengan tema gelap */
+.u-wrap {
+    background: transparent !important;
+}
+
+/* --- Settings Panel (sidebar kanan) --- */
+#settings-panel {
+    width: 260px;
+    min-width: 260px;
+    background: var(--bg-secondary);
+    border-left: 1px solid var(--border-color);
+    padding: 16px;
+    overflow-y: auto;
+    max-height: calc(100vh - 200px);
+}
+
+.panel-title {
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 16px;
+    color: var(--text-primary);
+    letter-spacing: -0.01em;
+}
+
+.settings-group {
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.settings-group:last-child {
+    border-bottom: none;
+}
+
+.group-title {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 10px;
+}
+
+/* --- Checkbox dan Radio Styling --- */
+.radio-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.radio-label, .checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 8px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    transition: all var(--transition-fast);
+}
+
+.radio-label:hover, .checkbox-label:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+/* Custom radio button */
+.radio-label input[type="radio"] {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--text-muted);
+    border-radius: 50%;
+    transition: all var(--transition-fast);
+    position: relative;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.radio-label input[type="radio"]:checked {
+    border-color: var(--accent-cyan);
+    background: var(--accent-cyan);
+    box-shadow: inset 0 0 0 3px var(--bg-secondary);
+}
+
+/* Custom checkbox */
+.checkbox-label input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--text-muted);
+    border-radius: 4px;
+    transition: all var(--transition-fast);
+    cursor: pointer;
+    flex-shrink: 0;
+    position: relative;
+}
+
+.checkbox-label input[type="checkbox"]:checked {
+    border-color: var(--accent-cyan);
+    background: var(--accent-cyan);
+}
+
+.checkbox-label input[type="checkbox"]:checked::after {
+    content: '✓';
+    position: absolute;
+    top: -1px;
+    left: 2px;
+    font-size: 11px;
+    color: var(--bg-primary);
+    font-weight: 700;
+}
+
+/* Color swatch pada checkbox variabel */
+.var-color-swatch {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    flex-shrink: 0;
+}
+
+/* --- Input fields (number, range) --- */
+.input-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.input-row label {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    min-width: 32px;
+}
+
+.input-row input[type="number"] {
+    flex: 1;
+    padding: 5px 8px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    outline: none;
+    transition: border-color var(--transition-fast);
+}
+
+.input-row input[type="number"]:focus {
+    border-color: var(--accent-cyan);
+}
+
+/* Slider (range) */
+input[type="range"] {
+    flex: 1;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--bg-tertiary);
+    outline: none;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--accent-cyan);
+    cursor: pointer;
+    box-shadow: 0 0 8px var(--accent-cyan-glow);
+    transition: transform var(--transition-fast);
+}
+
+input[type="range"]::-webkit-slider-thumb:hover {
+    transform: scale(1.2);
+}
+
+.slider-value {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--accent-cyan);
+    min-width: 40px;
+    text-align: right;
+}
+
+/* --- Hidden utility class --- */
+.hidden {
+    display: none !important;
+}
+
+.placeholder-text {
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    font-style: italic;
+}
+
+
+/* =============================================================================
+   DATA TABLE
+   ============================================================================= */
+
+#data-table-section {
+    padding: 16px 24px 24px;
+}
+
+.section-title {
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 12px;
+    color: var(--text-primary);
+}
+
+.table-subtitle {
+    font-weight: 400;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+}
+
+#table-wrapper {
+    overflow-x: auto;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-color);
+    background: var(--bg-secondary);
+    box-shadow: var(--shadow-sm);
+}
+
+#data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.78rem;
+    white-space: nowrap;
+}
+
+#data-table thead {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+#data-table th {
+    background: var(--bg-tertiary);
+    color: var(--accent-cyan);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 2px solid var(--border-accent);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+}
+
+#data-table td {
+    padding: 7px 14px;
+    border-bottom: 1px solid var(--border-color);
+    font-family: var(--font-mono);
+    color: var(--text-secondary);
+    transition: background var(--transition-fast);
+}
+
+#data-table tr:hover td {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+/* Baris terbaru (paling atas) mendapat highlight */
+#data-table tbody tr:first-child td {
+    color: var(--text-primary);
+    background: rgba(6, 182, 212, 0.05);
+}
+
+
+/* =============================================================================
+   FOOTER
+   ============================================================================= */
+
+#app-footer {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    padding: 12px;
+    color: var(--text-muted);
+    font-size: 0.72rem;
+    border-top: 1px solid var(--border-color);
+    background: var(--bg-secondary);
+}
+
+.footer-sep {
+    opacity: 0.3;
+}
+
+
+/* =============================================================================
+   RESPONSIVE DESIGN
+   ============================================================================= */
+
+@media (max-width: 1024px) {
+    #content-area {
+        flex-direction: column;
+    }
+
+    #settings-panel {
+        width: 100%;
+        min-width: unset;
+        border-left: none;
+        border-top: 1px solid var(--border-color);
+        max-height: none;
+    }
+
+    #settings-panel .settings-group {
+        display: inline-block;
+        vertical-align: top;
+        width: calc(50% - 12px);
+        margin-right: 12px;
+    }
+}
+
+@media (max-width: 640px) {
+    #app-header {
+        flex-direction: column;
+        gap: 8px;
+        padding: 8px 12px;
+    }
+
+    .header-right {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    #toolbar {
+        padding: 8px 12px;
+    }
+
+    .cmd-input {
+        width: 160px;
+    }
+
+    #settings-panel .settings-group {
+        width: 100%;
+    }
+}
+
+
+/* =============================================================================
+   SCROLLBAR CUSTOM (Webkit)
+   ============================================================================= */
+
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--bg-primary);
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--text-muted);
+    border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--text-secondary);
+}
